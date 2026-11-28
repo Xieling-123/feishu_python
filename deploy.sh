@@ -62,7 +62,7 @@ else
 fi
 
 # 确保推送到 main 分支
-git push -u origin main
+git push -f origin main
 echo "✅ 源码已成功更新至 main 分支！"
 
 # =================================================================
