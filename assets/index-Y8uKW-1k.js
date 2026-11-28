@@ -18637,7 +18637,7 @@ dU.forEach((e10) => {
     return sU(e10, n);
   };
 });
-var pU = m5, at = zn(In(), 1), $h = zn(aI(), 1), Gu = zn(qn(), 1), mU = zn(pI(), 1), gU = zn(bI(), 1), hU = zn(xI(), 1), vU = zn($I(), 1), bU = zn(OI(), 1), yU = at.default.lazy(() => __vitePreload(() => import('./RenderMarkDown-4VSQHNKN-BjqcTqdd.js'),true?[]:void 0,import.meta.url)), wU = Gu.default.div`
+var pU = m5, at = zn(In(), 1), $h = zn(aI(), 1), Gu = zn(qn(), 1), mU = zn(pI(), 1), gU = zn(bI(), 1), hU = zn(xI(), 1), vU = zn($I(), 1), bU = zn(OI(), 1), yU = at.default.lazy(() => __vitePreload(() => import('./RenderMarkDown-4VSQHNKN-CwPQ86MD.js'),true?[]:void 0,import.meta.url)), wU = Gu.default.div`
   font-size: 14px;
   margin-bottom: 16px;
 `, eS = Gu.default.div`
@@ -19951,11 +19951,7 @@ const feishuBridge = {
 let pyodideInstance = null;
 
 // 💡 修复：增加了正确的国内高速镜像地址，并带上了版本号和 /full/ 路径
-const PYODIDE_CDNS = [
-    "https://registry.npmmirror.com/pyodide/v0.26.2/full/", // 阿里云镜像，国内极速
-    "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/",       // jsDelivr 修复版
-    "https://unpkg.com/pyodide@0.26.2/"                     // 官方备选
-];
+const PYODIDE_CDNS = ["/pyodide/"];
 
 function loadPyodideEngine(cdnIndex = 0) {
     if (cdnIndex >= PYODIDE_CDNS.length) {
