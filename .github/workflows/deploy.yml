@@ -1,0 +1,42 @@
+name: Auto Deploy to Tencent Cloud
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. 获取最新代码
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 2. 配置 SSH 私钥（从你的 GitHub Secrets 里读取）
+    - name: Setup SSH
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        ssh-keyscan -H ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
+
+    # 3. 使用 rsync 把源码同步到服务器
+    - name: Sync Code to Server
+      run: |
+        # 注意这里：目标路径改成了 /home/ubuntu/feishu_python，完美避开你之前 /opt 的权限报错
+        rsync -avz -e "ssh -i ~/.ssh/id_rsa" \
+          --exclude 'node_modules' \
+          --exclude '.git' \
+          --exclude 'dist' \
+          --exclude 'bushu' \
+          ./ ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_IP }}:/home/ubuntu/feishu_python/
+
+    # 4. 在服务器上远程执行 Docker 构建
+    - name: Build and Deploy with Docker
+      run: |
+        ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_IP }} "
+          cd /home/ubuntu/feishu_python
+          # 构建并后台启动，--build 参数就是让它重新打包
+          docker compose up -d --build
+        "
