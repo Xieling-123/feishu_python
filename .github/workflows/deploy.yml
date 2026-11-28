@@ -10,19 +10,20 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
+      with:
+        submodules: false  # 忽略子模块，避免 exit code 128
 
     - name: Setup SSH
       run: |
         mkdir -p ~/.ssh
-        # 处理私钥，确保格式正确
         echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
         chmod 600 ~/.ssh/id_rsa
-        # 避免连接时卡住
         ssh-keyscan -H ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
 
     - name: Sync Code to Server
       run: |
+        # 使用 rsync 同步，已排除 node_modules 等无关目录
         rsync -avz -e "ssh -i ~/.ssh/id_rsa" \
           --exclude 'node_modules' \
           --exclude '.git' \
@@ -32,5 +33,5 @@ jobs:
 
     - name: Build and Deploy with Docker
       run: |
-        # 加上了 -T 参数防止某些环境的报错，去掉了容易引起解析错误的内部中文注释
+        # 远程执行 docker compose 命令，确保服务器已安装 docker-compose-plugin
         ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_IP }} "cd /home/ubuntu/feishu_python && docker compose up -d --build"
