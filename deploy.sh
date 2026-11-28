@@ -2,24 +2,51 @@
 set -e
 
 # =================================================================
-# ⚙️ 第一部分：基础配置区（请确保路径正确）
+# 🛸 第零步：强制自动寻路（解决路径迷路问题）
+# =================================================================
+# 无论你在哪里运行，强制切到你的项目目录（完美兼容空格和中文）
+cd "/mnt/c/Users/20503/Downloads/新建文件夹 (2)"
+echo "📂 已自动切换到项目目录: $(pwd)"
+
+# 检查并自动安装 rsync
+if ! command -v rsync &> /dev/null; then
+    echo "⏳ 未检测到 rsync，正在自动安装 (需要输入本机WSL密码)..."
+    sudo apt update && sudo apt install rsync -y
+fi
+
+# 智能雷达：寻找私钥
+KEY_NAME="first_lianjie.pem"
+SSH_KEY=""
+if [ -f "$HOME/$KEY_NAME" ]; then
+    SSH_KEY="$HOME/$KEY_NAME"
+elif [ -f "/home/xl/$KEY_NAME" ]; then
+    SSH_KEY="/home/xl/$KEY_NAME"
+elif [ -f "/mnt/c/Users/20503/Downloads/$KEY_NAME" ]; then
+    SSH_KEY="/mnt/c/Users/20503/Downloads/$KEY_NAME"
+elif [ -f "/c/Users/20503/Downloads/$KEY_NAME" ]; then
+    SSH_KEY="/c/Users/20503/Downloads/$KEY_NAME"
+elif [ -f "./$KEY_NAME" ]; then
+    SSH_KEY="./$KEY_NAME"
+else
+    echo "❌ 彻底找不到私钥 $KEY_NAME！"
+    exit 1
+fi
+echo "🔑 成功锁定私钥: $SSH_KEY"
+
+# =================================================================
+# ⚙️ 第一部分：基础配置区
 # =================================================================
 SERVER_IP="121.4.104.205"
 SERVER_USER="ubuntu"
-SSH_KEY="$HOME/first_lianjie.pem"
 GITHUB_REPO="https://github.com/Xieling-123/feishu_python.git"
-
-# 服务器上存放项目源码的目录（Docker 会在里面构建和运行）
 REMOTE_DIR="/opt/feishu_python"
 
-cd "$(dirname "$0")"
-
 # =================================================================
-# 💾 第二部分：备份源码到 GitHub (main 分支)
+# 💾 第二部分：备份源码到 GitHub (main)
 # =================================================================
 echo ""
 echo "====================================================="
-echo "💾 [1/4] 正在备份源码到 GitHub (main 分支)..."
+echo "💾 [1/3] 正在备份源码到 GitHub (main 分支)..."
 echo "====================================================="
 
 if [ ! -d ".git" ]; then
@@ -27,7 +54,6 @@ if [ ! -d ".git" ]; then
     git remote add origin $GITHUB_REPO
 fi
 git branch -M main
-
 git add .
 if ! git diff-index --quiet HEAD --; then
     git commit -m "chore: 自动备份源码 $(date '+%Y-%m-%d %H:%M:%S')"
@@ -40,13 +66,11 @@ echo "✅ 源码已成功更新至 main 分支！"
 # =================================================================
 echo ""
 echo "====================================================="
-echo "☁️ [2/4] 正在将纯净源码同步到腾讯云服务器..."
+echo "☁️ [2/3] 正在将纯净源码同步到腾讯云服务器..."
 echo "====================================================="
 
-# 确保服务器上的目标文件夹存在
 ssh -i "$SSH_KEY" $SERVER_USER@$SERVER_IP "mkdir -p $REMOTE_DIR"
 
-# 使用 rsync 同步，排除不需要传的文件（node_modules 几百兆千万别传！）
 rsync -avz -e "ssh -i $SSH_KEY" \
     --exclude 'node_modules' \
     --exclude '.git' \
@@ -54,39 +78,28 @@ rsync -avz -e "ssh -i $SSH_KEY" \
     --exclude 'bushu' \
     ./ $SERVER_USER@$SERVER_IP:$REMOTE_DIR/
 
-echo "✅ 源码已同步至服务器 $REMOTE_DIR"
+echo "✅ 源码已同步！"
 
 # =================================================================
-# 🐳 第四部分：在服务器上构建 Docker 镜像并启动
+# 🐳 第四部分：在服务器上执行 Docker 自动化构建
 # =================================================================
 echo ""
 echo "====================================================="
-echo "🐳 [3/4] 正在服务器上构建 Docker 镜像并启动容器..."
+echo "🐳 [3/3] 正在服务器上构建 Docker 镜像并启动容器..."
 echo "====================================================="
-echo "🔑 请输入腾讯云服务器的 sudo 密码以执行 Docker 命令："
+echo "🔑 准备覆盖服务器旧文件，请输入腾讯云服务器的 sudo 密码："
 
 ssh -i "$SSH_KEY" $SERVER_USER@$SERVER_IP "
     cd $REMOTE_DIR
-    # 清理旧的容器
     sudo docker compose down || true
-    # 重新构建镜像并后台启动
     sudo docker compose up -d --build
     echo '✅ Docker 部署完成！'
 "
 
-# =================================================================
-# 🚀 第五部分：发布网页产物到 GitHub Pages (可选备份)
-# =================================================================
-# 如果用了 Docker，通常不需要 gh-pages 了，如果你还想保留，可以取消注释
-# echo ""
-# echo "====================================================="
-# echo "🚀 [4/4] 正在发布网页产物到 GitHub Pages (gh-pages 分支)..."
-# echo "====================================================="
-# npm run build
-# npx gh-pages -d dist -m "update deploy: $(date '+%Y-%m-%d %H:%M:%S')" -r $GITHUB_REPO
-
 echo ""
 echo "====================================================="
-echo "✅ 全部流程执行完毕！"
-echo "🔗 腾讯云访问地址: http://$SERVER_IP"
+echo "🎉 全部完成！访问地址: http://$SERVER_IP"
 echo "====================================================="
+
+
+# bash "/mnt/c/Users/20503/Downloads/新建文件夹 (2)/deploy.sh"
