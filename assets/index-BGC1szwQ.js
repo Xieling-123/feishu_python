@@ -18637,7 +18637,7 @@ dU.forEach((e10) => {
     return sU(e10, n);
   };
 });
-var pU = m5, at = zn(In(), 1), $h = zn(aI(), 1), Gu = zn(qn(), 1), mU = zn(pI(), 1), gU = zn(bI(), 1), hU = zn(xI(), 1), vU = zn($I(), 1), bU = zn(OI(), 1), yU = at.default.lazy(() => __vitePreload(() => import('./RenderMarkDown-4VSQHNKN-CwPQ86MD.js'),true?[]:void 0,import.meta.url)), wU = Gu.default.div`
+var pU = m5, at = zn(In(), 1), $h = zn(aI(), 1), Gu = zn(qn(), 1), mU = zn(pI(), 1), gU = zn(bI(), 1), hU = zn(xI(), 1), vU = zn($I(), 1), bU = zn(OI(), 1), yU = at.default.lazy(() => __vitePreload(() => import('./RenderMarkDown-4VSQHNKN-BuGx9oIF.js'),true?[]:void 0,import.meta.url)), wU = Gu.default.div`
   font-size: 14px;
   margin-bottom: 16px;
 `, eS = Gu.default.div`
@@ -19947,28 +19947,28 @@ const feishuBridge = {
     }
 };
 
-// 3. 优化 Pyodide 加载逻辑（正确且国内极速的 CDN 源）
+// 3. 优化 Pyodide 加载逻辑（优先本地，兜底国内镜像）
 let pyodideInstance = null;
 
-// 💡 修复：增加了正确的国内高速镜像地址，并带上了版本号和 /full/ 路径
-const PYODIDE_CDNS = ["/pyodide/"];
+const PYODIDE_CDNS = [
+    "/pyodide/", // 1. 优先使用你服务器上的本地文件（极速且稳定）
+    "https://registry.npmmirror.com/pyodide/v0.26.2/full/" // 2. 本地 404 时兜底阿里云镜像
+];
 
 function loadPyodideEngine(cdnIndex = 0) {
     if (cdnIndex >= PYODIDE_CDNS.length) {
         outputEl.style.color = '#f53f3f';
-        outputEl.innerText = '❌ 所有 Pyodide 镜像节点均加载失败，请检查网络连接。';
+        outputEl.innerText = '❌ 所有 Pyodide 镜像节点均加载失败，请检查网络或服务器文件。';
         return;
     }
 
     const baseUrl = PYODIDE_CDNS[cdnIndex];
     outputEl.style.color = '#4e5969';
-    
-    // 如果用户自己打包了 pyodide 文件夹到项目根目录，可以通过这里修改为本地加载，速度最快
-    // 例如：const baseUrl = "/pyodide/"; 
-    
+
+    // 动态提示当前加载源
     outputEl.innerText = cdnIndex === 0
-        ? '⏳ 正在通过国内高速节点加载 Python 3.12 内核（首次约需 3~5 秒）...'
-        : '⏳ 国内节点连接超时，正在切换备用节点加载...';
+        ? '⏳ 正在从您的服务器加载 Python 内核（首次加载较慢，请稍候）...'
+        : '⏳ 本地加载失败，正在切换到备用国内节点...';
 
     // 清除之前失败的 script 标签（如果有）
     const oldScript = document.getElementById('pyodide-script');
@@ -19981,6 +19981,7 @@ function loadPyodideEngine(cdnIndex = 0) {
     script.onload = async () => {
         try {
             outputEl.innerText = '⏳ 脚本加载完成，正在初始化 Python 运行环境...';
+            // 强制指定 indexURL，确保 wasm 和标准库也从同一目录加载
             pyodideInstance = await window.loadPyodide({ indexURL: baseUrl });
 
             // 把 JS 桥接函数挂载到全局，并在 Python 中封装成原生 async 函数
@@ -20013,6 +20014,7 @@ async def update_cell(record_id, col_name, value):
     };
 
     script.onerror = () => {
+        // 如果加载失败（比如服务器上没传文件），自动尝试下一个索引
         loadPyodideEngine(cdnIndex + 1);
     };
 
@@ -20026,14 +20028,17 @@ runBtn.addEventListener('click', async () => {
     outputEl.innerText = '⏳ 正在执行 Python 脚本...\n';
 
     try {
+        // 重定向 stdout 和 stderr
         await pyodideInstance.runPythonAsync(`
 import sys, io
 sys.stdout = io.StringIO()
 sys.stderr = sys.stdout
         `);
 
+        // 执行用户代码
         await pyodideInstance.runPythonAsync(pyCodeEl.value);
 
+        // 获取打印输出
         const stdout = await pyodideInstance.runPythonAsync('sys.stdout.getvalue()');
         outputEl.style.color = '#1f2329';
         outputEl.innerText = stdout || '（执行完成，无控制台输出）';
