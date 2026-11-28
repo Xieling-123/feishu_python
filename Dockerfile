@@ -1,7 +1,8 @@
 # ==========================================
 # 阶段一：构建前端产物 (Builder)
 # ==========================================
-FROM node:18-alpine AS builder
+# 修改：在官方镜像名前加上了国内镜像加速站前缀
+FROM docker.1ms.run/node:18-alpine AS builder
 
 WORKDIR /app
 
@@ -16,7 +17,8 @@ RUN npm run build
 # ==========================================
 # 阶段二：运行环境 (Runner)
 # ==========================================
-FROM nginx:alpine
+# 修改：同样加上国内镜像加速站前缀
+FROM docker.1ms.run/nginx:alpine
 
 # 移除 Nginx 默认的欢迎页
 RUN rm -rf /usr/share/nginx/html/*
