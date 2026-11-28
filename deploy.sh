@@ -69,7 +69,7 @@ echo "====================================================="
 echo "☁️ [2/3] 正在将纯净源码同步到腾讯云服务器..."
 echo "====================================================="
 
-ssh -i "$SSH_KEY" $SERVER_USER@$SERVER_IP "mkdir -p $REMOTE_DIR"
+ssh -i "$SSH_KEY" $SERVER_USER@$SERVER_IP "sudo mkdir -p $REMOTE_DIR && sudo chown -R $SERVER_USER:$SERVER_USER $REMOTE_DIR"
 
 rsync -avz -e "ssh -i $SSH_KEY" \
     --exclude 'node_modules' \
