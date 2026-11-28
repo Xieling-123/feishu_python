@@ -1,0 +1,8 @@
+version: '3.8'
+services:
+  feishu-plugin:
+    build: .
+    container_name: feishu-python-web
+    ports:
+      - "80:80"
+    restart: always # 服务器重启后，容器自动拉起
