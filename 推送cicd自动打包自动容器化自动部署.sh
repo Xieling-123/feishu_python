@@ -36,3 +36,5 @@ git config --global --unset https.proxy || true
 echo "====================================================="
 echo "🎉 推送成功！请前往 GitHub 仓库的 [Actions] 页面查看部署进度。"
 echo "====================================================="
+
+# bash "/mnt/c/Users/20503/Downloads/新建文件夹 (2)/推送cicd自动打包自动容器化自动部署.sh"
